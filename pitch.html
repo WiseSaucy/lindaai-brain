@@ -689,6 +689,12 @@ body { position: relative; }
   .slide-title h2 { font-size: clamp(18px, 5vw, 26px); }
   .slide-final h2 { font-size: clamp(28px, 8vw, 42px); }
   .slide-count { font-size: 11px; }
+  /* Keep the deck controls inside the screen so ◀ and ▶ stay tappable */
+  .controls { gap: 4px; padding: 6px 8px; max-width: calc(100vw - 16px); }
+  .ctrl-btn { width: 34px; height: 34px; font-size: 16px; flex: 0 0 34px; }
+  .progress { gap: 4px; padding: 0 4px; }
+  .dot { width: 6px; height: 6px; }
+  .dot.active { width: 16px; }
   /* Icon-only branding pill on narrow phones — the full text pill was wide
      enough to collide with centered eyebrow badges like "See The Difference" */
   .branding { top: 12px; right: 12px; padding: 8px; }
