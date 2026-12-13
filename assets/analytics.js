@@ -1,9 +1,7 @@
-/* LindaAI store — conversion tracking.
-   GA4 runs on every page. Meta Pixel turns on when META_PIXEL_ID is filled in
-   (and the Pixel hosts are added to the CSP on index.html and lite.html). */
+/* LindaAI store — conversion tracking: GA4 and the Meta Pixel on every page. */
 (function () {
   var GA4_ID = 'G-741HW7WTKZ';
-  var META_PIXEL_ID = '';
+  var META_PIXEL_ID = '1833041457952364';
 
   var PRICES = { bronze: 500, silver: 1000, gold: 1500, platinum: 3000 };
   var params = new URLSearchParams(window.location.search);
