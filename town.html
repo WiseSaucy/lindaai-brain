@@ -223,6 +223,21 @@
   .embed dialog{position:absolute; margin:0 auto}
 </style>
 <noscript><style>.live,.section-h{display:none}</style></noscript>
+<script>
+/* Visit tracking: same GA4 + Meta Pixel as the rest of the site. Skipped inside the front-page frame, which is already counted there. */
+(function(){
+  var embed=/[?&]embed=1(&|$)/.test(location.search);
+  if(!embed){
+    var g=document.createElement('script'); g.async=true; g.src='https://www.googletagmanager.com/gtag/js?id=G-741HW7WTKZ'; document.head.appendChild(g);
+    var a=document.createElement('script'); a.src='assets/analytics.js'; document.head.appendChild(a);
+  }
+  function opened(name){ try{ var t=embed?parent.gtag:window.gtag; if(t&&name) t('event','town_agent_open',{agent:name,where:embed?'front_page':'town_page'}); }catch(e){} }
+  document.addEventListener('DOMContentLoaded',function(){
+    var n=document.getElementById('dName'); if(!n||!window.MutationObserver) return;
+    new MutationObserver(function(){ opened(n.textContent.replace(/^\S+\s+/,'')); }).observe(n,{childList:true});
+  });
+})();
+</script>
 </head>
 <body>
 <header class="sky">
