@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linda's Town: meet your crew</title>
+<meta name="description" content="Linda's Town: every building is a LindaAI agent. Watch a sample day, meet each agent and see which tier they come with.">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="canonical" href="https://www.lindaai-brain.com/town.html">
+<style>
+  :root{
+    --night:#0a0b10; --sky1:#11131c; --sky2:#1c1f2e; --ground:#15161d;
+    --plat:#d9dde6; --plat-dim:#8d93a3; --line:#2b2f3f; --lamp:#ffd98a;
+    --wall:#1b1e2a; --wall2:#232737; --ink:#f3f5fa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--night); color:var(--ink);
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height:1.45; overflow-x:hidden;
+  }
+  .sky{
+    background:
+      radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 31% 9%, #fff6 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 47% 24%, #fff7 50%, transparent 51%),
+      radial-gradient(1px 1px at 63% 12%, #fff6 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 78% 21%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 91% 8%, #fff6 50%, transparent 51%),
+      linear-gradient(var(--sky1), var(--sky2));
+    padding:44px 20px 30px; text-align:center; position:relative;
+  }
+  .moon{
+    position:absolute; right:7%; top:26px; width:46px; height:46px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #fff, var(--plat) 60%, #aab0c0);
+    box-shadow:0 0 40px #d9dde655;
+  }
+  .kicker{letter-spacing:.28em; text-transform:uppercase; font-size:12px; color:var(--plat-dim); margin:0 0 10px}
+  h1{
+    margin:0 auto 10px; max-width:16ch; font-size:clamp(34px,7vw,64px); line-height:1.02;
+    font-family: Georgia, "Times New Roman", serif; font-weight:700; text-wrap:balance;
+    background:linear-gradient(180deg,#fff, var(--plat) 55%, #9aa1b3);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .lede{margin:0 auto; max-width:46ch; color:#c5cad8; font-size:17px; text-wrap:pretty}
+  .hint{margin:16px 0 0; font-size:13px; color:var(--plat-dim)}
+
+  #town{max-width:1180px; margin:0 auto; padding:0 14px 20px}
+  .skip{position:absolute; left:-9999px}
+  .skip:focus{position:static; color:var(--plat)}
+  .street-name{
+    display:flex; align-items:center; gap:12px; margin:34px 4px 6px; font-weight:400;
+    font-size:12px; letter-spacing:.24em; text-transform:uppercase; color:var(--plat-dim);
+  }
+  .street-name::after{content:""; flex:1; height:1px; background:var(--line)}
+  .street{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:10px; align-items:end; padding:0 4px;
+  }
+  .road{
+    height:22px; margin:0 0 4px; border-radius:3px; background:var(--ground);
+    border-top:2px solid #2a2d3a;
+    background-image:repeating-linear-gradient(90deg, transparent 0 26px, #3a3e50 26px 52px);
+    background-size:100% 2px; background-repeat:no-repeat; background-position:0 55%;
+  }
+
+  .bldg{
+    appearance:none; border:0; background:none; color:inherit; font:inherit; cursor:pointer;
+    padding:0; display:flex; flex-direction:column; align-items:stretch; text-align:center;
+    transition:transform .18s ease; min-width:0;
+  }
+  .bldg:hover,.bldg:focus-visible{transform:translateY(-5px); outline:none}
+  .bldg:focus-visible .front{box-shadow:0 0 0 2px var(--plat)}
+  .roof,.sign,.face,.who,.role{display:block}
+  .roof{
+    height:var(--roof,26px); margin:0 8px;
+    background:linear-gradient(180deg,#30354a,#22263a);
+    clip-path:var(--shape, polygon(0 100%,8% 0,92% 0,100% 100%));
+    border-bottom:2px solid var(--plat-dim);
+  }
+  .front{
+    background:linear-gradient(180deg,var(--wall2),var(--wall));
+    border:1px solid var(--line); border-bottom:0; border-radius:3px 3px 0 0;
+    padding:10px 8px 0; min-height:var(--h,150px);
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  .sign{
+    width:100%; padding:5px 4px; border:1px solid var(--plat-dim); border-radius:2px;
+    background:#0d0e14; color:var(--plat); font-size:10.5px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:700; overflow-wrap:anywhere; line-height:1.25;
+  }
+  .face{font-size:30px; line-height:1; margin-top:4px}
+  .who{font-family:Georgia,serif; font-weight:700; font-size:18px; color:#fff}
+  .role{font-size:12px; color:var(--plat-dim); margin-top:-4px}
+  .lower{margin-top:auto; width:100%; display:flex; justify-content:space-around; align-items:flex-end; padding:8px 4px 0}
+  .win{width:20px; height:24px; border:1px solid #3d4258; background:var(--lamp); opacity:.85;
+       box-shadow:0 0 14px #ffd98a66; border-radius:1px}
+  .bldg:nth-child(3n) .win:first-child{background:#262a3a; box-shadow:none; opacity:1}
+  .door{width:24px; height:34px; background:#0d0e14; border:1px solid var(--plat-dim); border-bottom:0; border-radius:10px 10px 0 0}
+  .bldg:hover .win,.bldg:focus-visible .win{opacity:1; box-shadow:0 0 22px #ffd98aaa}
+
+  .cta{
+    margin:44px auto 10px; max-width:720px; text-align:center; padding:26px 18px;
+    border:1px solid var(--line); border-radius:6px; background:#0e1017;
+  }
+  .cta h2{margin:0 0 6px; font-family:Georgia,serif; font-size:26px}
+  .cta p{margin:0 0 16px; color:#c5cad8}
+  .btn{
+    display:inline-block; padding:12px 22px; border-radius:4px; text-decoration:none; font-weight:700;
+    color:#0a0b10; background:linear-gradient(180deg,#fff,var(--plat)); border:1px solid #fff;
+  }
+  footer{text-align:center; color:var(--plat-dim); font-size:12px; padding:18px 14px 34px}
+  footer a{color:var(--plat-dim); display:inline-block; padding:6px 2px}
+
+  dialog{
+    width:min(520px, calc(100vw - 28px)); border:1px solid var(--plat-dim); border-radius:8px; padding:0;
+    background:#10121a; color:var(--ink); box-shadow:0 30px 80px #000c; max-height:calc(100dvh - 24px); overflow-y:auto;
+  }
+  dialog::backdrop{background:#05060acc}
+  .card{padding:24px 22px 22px; position:relative}
+  .card .place{font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--plat-dim)}
+  .card h3{margin:6px 0 2px; font-family:Georgia,serif; font-size:30px; line-height:1.1}
+  .card .r{color:var(--plat); font-weight:700; margin:0 0 12px}
+  .card p{margin:0 0 12px; color:#d3d7e2}
+  .card .tier{display:inline-block; font-size:12px; letter-spacing:.08em; padding:3px 10px; border:1px solid var(--plat-dim); border-radius:20px; color:var(--plat)}
+  .card ul{margin:0 0 14px; padding-left:18px; color:#d3d7e2}
+  .card li{margin:3px 0}
+  .day-h{margin:0 0 6px !important; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--plat-dim) !important}
+  .card ol.day{list-style:none; margin:0 0 14px; padding:0; border-left:2px solid var(--line)}
+  .day li{position:relative; padding:0 0 8px 14px; color:#d3d7e2}
+  .day li::before{content:""; position:absolute; left:-5px; top:7px; width:8px; height:8px; border-radius:50%; background:var(--lamp)}
+  .day b{display:block; font-size:12px; color:var(--plat)}
+  .day span{display:block}
+  .say{border-left:3px solid var(--lamp); background:#171a25; padding:10px 12px; border-radius:0 4px 4px 0; font-style:italic; overflow-wrap:anywhere}
+  .say b{font-style:normal; display:block; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--plat-dim); margin-bottom:3px}
+  .x{
+    position:sticky; top:10px; float:right; margin:-14px -12px 0 8px; z-index:1; width:36px; height:36px; border-radius:50%;
+    border:1px solid var(--line); background:#171a25; color:var(--ink); font-size:18px; cursor:pointer;
+  }
+  .nav{display:flex; justify-content:space-between; gap:10px; margin-top:16px}
+  .nav button{
+    flex:1; padding:10px; border-radius:4px; border:1px solid var(--line); background:#171a25;
+    color:var(--ink); font:inherit; cursor:pointer;
+  }
+  .nav button:hover{border-color:var(--plat-dim)}
+
+  /* live town view */
+  .live{max-width:1180px; margin:26px auto 0; padding:0 14px}
+  .live-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; margin:0 4px 10px}
+  .live-head h2{margin:0; font-family:Georgia,serif; font-size:24px}
+  .live-head p{margin:0; color:var(--plat-dim); font-size:13px; flex:1 1 260px}
+  .pause{padding:8px 14px; border-radius:4px; border:1px solid var(--line); background:#171a25; color:var(--ink); font:inherit; font-size:13px; cursor:pointer}
+  .pause:hover,.pause:focus-visible{border-color:var(--plat-dim)}
+  .tiles{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:8px}
+  .tile{border:1px solid var(--line); border-radius:6px; background:#0e1017; padding:10px 12px; min-width:0}
+  .tile b{display:block; font-family:Georgia,serif; font-size:24px; line-height:1.1}
+  .tile span{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--plat-dim); overflow-wrap:anywhere}
+  .board{display:grid; grid-template-columns:230px minmax(0,1fr) 270px; gap:8px; align-items:stretch}
+  .panel{border:1px solid var(--line); border-radius:6px; background:#0e1017; min-width:0; display:flex; flex-direction:column}
+  .panel h3{margin:0; padding:10px 12px; font-size:11px; font-weight:400; letter-spacing:.2em; text-transform:uppercase; color:var(--plat-dim); border-bottom:1px solid var(--line)}
+  .roster{list-style:none; margin:0; padding:4px; overflow-y:auto; max-height:470px; scrollbar-width:thin; scrollbar-color:#3a3e50 transparent}
+  .roster button{width:100%; display:grid; grid-template-columns:10px 1fr; gap:2px 8px; align-items:center; text-align:left; padding:6px 8px; border:0; border-radius:4px; background:none; color:inherit; font:inherit; font-size:13px; cursor:pointer}
+  .roster button:hover,.roster button:focus-visible{background:#171a25}
+  .roster button:focus-visible{outline:2px solid var(--plat); outline-offset:-2px}
+  .dot{width:8px; height:8px; border-radius:50%; background:#3a3e50; display:block}
+  .roster .on .dot{background:var(--lamp); box-shadow:0 0 8px var(--lamp)}
+  .rn{font-weight:700; display:block}
+  .rs{grid-column:2; color:var(--plat-dim); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block}
+  .roster .on .rs{color:#e9d9ae}
+  .map{container-type:inline-size; position:relative; aspect-ratio:8.2/5.7; overflow:hidden;
+       background:radial-gradient(ellipse at 50% 60%, #171a26, #0b0c12 70%)}
+  .plane{--c:calc(100cqw / 8.2); position:absolute; left:50%; top:56%;
+    width:calc(var(--c)*7); height:calc(var(--c)*3.9); margin:calc(var(--c)*-1.95) 0 0 calc(var(--c)*-3.5);
+    display:grid; grid-template-columns:repeat(7,var(--c)); grid-template-rows:var(--c) calc(var(--c)*.45) var(--c) calc(var(--c)*.45) var(--c);
+    transform:rotateX(58deg) rotateZ(45deg); transform-style:preserve-3d;
+    background:#12141c; outline:1px solid var(--line); box-shadow:0 0 0 calc(var(--c)*.18) #0f1118}
+  .rd{grid-column:1/-1; background:#191b25; background-image:repeating-linear-gradient(90deg,transparent 0 6%,#3a3e50 6% 10%); background-size:100% 2px; background-repeat:no-repeat; background-position:0 50%}
+  .lot{appearance:none; border:0; background:none; padding:0; margin:0; color:inherit; font:inherit; cursor:pointer; position:relative; transform-style:preserve-3d}
+  .lot:focus-visible{outline:none}
+  .box{position:absolute; inset:15%; display:block; transform-style:preserve-3d; --h:calc(var(--c)*var(--k)); transition:transform .2s ease}
+  .lot:hover .box,.lot:focus-visible .box{transform:translateZ(calc(var(--c)*.08))}
+  .top,.fy,.fx{position:absolute; display:block}
+  .top{inset:0; transform:translateZ(var(--h)); background:#2e3349; border:1px solid var(--plat-dim); transition:background .4s, box-shadow .4s}
+  .fy{left:0; bottom:0; width:100%; height:var(--h); transform-origin:bottom; transform:rotateX(-90deg);
+      background:linear-gradient(#262a3c,#1b1e2a); border:1px solid var(--line)}
+  .fx{right:0; top:0; height:100%; width:var(--h); transform-origin:right; transform:rotateY(90deg); background:#141722; border:1px solid var(--line)}
+  .fy::after{content:""; position:absolute; left:18%; right:18%; top:22%; height:26%;
+      background:repeating-linear-gradient(90deg,#3a3e50 0 28%,transparent 28% 36%); transition:background .4s, box-shadow .4s}
+  .lot.on .top{background:#6b5e3a; border-color:var(--lamp); box-shadow:0 0 calc(var(--c)*.3) #ffd98a88}
+  .lot.on .fy::after{background:repeating-linear-gradient(90deg,var(--lamp) 0 28%,transparent 28% 36%); box-shadow:0 0 10px #ffd98a88}
+  .lot:focus-visible .top{border-color:#fff; box-shadow:0 0 0 2px #fff}
+  .tag{position:absolute; left:50%; top:50%; width:0; height:0; display:block;
+       transform:translateZ(calc(var(--h) + 1px)) rotateZ(-45deg) rotateX(-58deg)}
+  .tag-in{position:absolute; left:0; bottom:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; white-space:nowrap}
+  .tag-e{font-size:calc(var(--c)*.36); line-height:1}
+  .tag-n{display:none; font-size:10px; line-height:1.1; font-weight:700; letter-spacing:.06em; padding:0 5px; border-radius:10px; background:#0a0b10cc; border:1px solid var(--line); margin-bottom:2px}
+  @container (min-width:600px){.tag-n{display:block}}
+  .lot.on .tag-n{border-color:var(--lamp); color:var(--lamp)}
+  .feed{list-style:none; margin:0; padding:6px 10px; overflow:hidden; flex:1}
+  .feed li{padding:7px 0; border-bottom:1px solid #1c1f2b; font-size:13px; overflow-wrap:anywhere; animation:drop .35s ease}
+  .feed li:last-child{border-bottom:0}
+  .feed b{display:block}
+  .feed span{color:var(--plat-dim)}
+  @keyframes drop{from{opacity:0; transform:translateY(-6px)}to{opacity:1; transform:none}}
+  .section-h{max-width:1180px; margin:34px auto 0; padding:0 18px; font-family:Georgia,serif; font-size:24px}
+  @media (max-width:1100px){
+    .board{grid-template-columns:minmax(0,1fr)}
+    .panel.rost{display:none}
+    .feed{height:224px; flex:none}
+    .feed li:nth-child(n+5){display:none}
+  }
+  @media (prefers-reduced-motion:reduce){.box,.top,.fy::after{transition:none}.feed li{animation:none}}
+  @media (max-width:420px){
+    .street{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .sky{padding-top:34px}
+    .moon{width:34px;height:34px;top:14px}
+  }
+  @media (prefers-reduced-motion:reduce){.bldg{transition:none}}
+  .embed .sky,.embed .section-h,.embed #town,.embed .cta,.embed footer,.embed .skip{display:none}
+  .embed .live{margin-top:0; padding:0 0 4px}
+  .embed{background:transparent}
+  .embed dialog{position:absolute; margin:0 auto}
+</style>
+<noscript><style>.live,.section-h{display:none}</style></noscript>
+</head>
+<body>
+<header class="sky">
+  <div class="moon" aria-hidden="true"></div>
+  <p class="kicker">LindaAI</p>
+  <h1>Welcome to Linda's Town</h1>
+  <p class="lede">Every building in this town is a LindaAI agent. Each one has a name and a job. Knock on a door to meet them and see which tier they come with.</p>
+  <p class="hint">Watch the town work, then tap any building</p>
+</header>
+
+<main>
+<section class="live" aria-labelledby="liveH">
+  <div class="live-head">
+    <h2 id="liveH">A sample day in town</h2>
+    <a class="skip" href="#town">Skip the map</a>
+    <p>Sample activity, here to give you the picture. Lit buildings are agents on a job. Your own crew works on your business.</p>
+    <button class="pause" id="pause" type="button">Pause activity</button>
+  </div>
+  <div class="tiles">
+    <div class="tile"><b id="tAll">18</b><span>Agents in town</span></div>
+    <div class="tile"><b id="tOn">0</b><span>On a sample job</span></div>
+    <div class="tile"><b id="tDone">0</b><span>Sample jobs finished</span></div>
+  </div>
+  <div class="board">
+    <div class="panel rost"><h3>The crew · sample day</h3><ul class="roster" id="roster"></ul></div>
+    <div class="panel"><h3>Town map · tap a building</h3><div class="map"><div class="plane" id="plane"></div></div></div>
+    <div class="panel"><h3>Sample activity</h3><ul class="feed" id="feed"></ul></div>
+  </div>
+</section>
+
+<h2 class="section-h">Walk the streets</h2>
+<div id="town"><noscript><p style="text-align:center;padding:40px 16px">Turn on JavaScript to tour the town.</p></noscript></div>
+
+<section class="cta">
+  <h2>Move your business into town</h2>
+  <p>Your crew grows with your tier, and the whole town comes with Platinum. You're the boss; they do the work.</p>
+  <a class="btn" href="index.html#tiers">See the tiers</a>
+</section>
+</main>
+<footer>LindaAI · Built by Daniel Wise · <a href="mailto:support@lindaai-brain.com">support@lindaai-brain.com</a><br><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refund.html">Refund Policy</a></footer>
+
+<dialog id="dlg" aria-labelledby="dName">
+  <div class="card">
+    <button class="x" id="dClose" aria-label="Close">×</button>
+    <div aria-live="polite">
+    <div class="place" id="dPlace"></div>
+    <h3 id="dName"></h3>
+    <p class="r" id="dRole"></p>
+    <p class="tier" id="dTier"></p>
+    <p id="dAbout"></p>
+    <ul id="dList"></ul>
+    <p class="day-h" id="dDayH"></p>
+    <ol class="day" id="dDay"></ol>
+    <div class="say"><b>Try saying</b><span id="dSay"></span></div>
+    </div>
+    <div class="nav"><button id="dPrev">← Previous door</button><button id="dNext">Next door →</button></div>
+  </div>
+</dialog>
+
+<script>
+const STREETS = [
+  {name:"Main Street · runs your day", agents:[
+    {e:"🪖",n:"Ranger",r:"Virtual Assistant",p:"Ranger Station",h:170,
+     a:"Your right hand. Ranger keeps the day organized and makes sure the rest of the crew finishes what they start.",
+     l:["Schedules, files and follow-ups","Double-checks work before it reaches you","Brings you ideas you didn't ask for"],
+     s:"Ranger, what's on my plate today?"},
+    {e:"🛡️",n:"Sheriff",r:"Inbox Sentinel",p:"Sheriff's Office",h:150,
+     a:"Keeps the peace in your inbox. Sheriff sorts what matters from what doesn't so the important stuff stays on top.",
+     l:["Sorts and ranks your messages","Flags what needs you today","Drafts the quick replies"],
+     s:"Sheriff, clear my inbox and tell me what's urgent."},
+    {e:"🐓",n:"Rooster",r:"Daily Motivator",p:"The Rooftop",h:135,
+     a:"First one up. Rooster crows every morning with a pep talk built around your own goals.",
+     l:["A fresh morning message every day","Tied to what you're working on","Short enough to read with coffee"],
+     s:"Rooster, hit me."},
+    {e:"💪",n:"Grit",r:"Personal Development",p:"The Training Yard",h:155,
+     a:"Your accountability partner. Grit helps you build habits and stick to the goals you set.",
+     l:["Goal and habit tracking","Weekly check-ins","Calls it out when you drift"],
+     s:"Grit, hold me to three goals this week."},
+    {e:"🩺",n:"Doc",r:"Customer Support",p:"Doc's Clinic",h:145,
+     a:"Takes care of your customers. Doc logs every issue and drafts a reply that sounds like you.",
+     l:["Support tickets, logged and tracked","Reply drafts in your voice","Spots the problems that keep coming back"],
+     s:"Doc, a customer wrote in upset. Draft a reply."},
+    {e:"🔍",n:"Scout",r:"Recruiter",p:"The Lookout",h:165,
+     a:"Finds your next hire. Scout writes the job post, screens the applicants and preps your interviews.",
+     l:["Job descriptions and postings","Screening questions and scorecards","Onboarding checklists"],
+     s:"Scout, I need to hire an assistant."},
+    {e:"🔥",n:"Forge",r:"Engineer",p:"The Blacksmith",h:160,
+     a:"Builds and fixes the machinery. Forge sets up your automations, scripts and websites, and gets things running again when they break.",
+     l:["Automations and integrations","Websites and backups","Debugging when something breaks"],
+     s:"Forge, automate my weekly report."}
+  ]},
+  {name:"Market Row · brings in the money", agents:[
+    {e:"🤠",n:"Bandit",r:"Deal Hunter",p:"The Hideout",h:160,
+     a:"Rides out and finds opportunities. Bandit hunts leads and brings back the ones worth your time.",
+     l:["Finds and researches leads","Runs the first numbers","Helps keep your pipeline full"],
+     s:"Bandit, find me deals."},
+    {e:"💼",n:"Closer",r:"Sales Manager",p:"The Deal Room",h:175,
+     a:"Gets the handshake. Closer coaches you through objections and keeps every deal moving.",
+     l:["Pipeline tracking","Objection handling","Closing scripts and follow-ups"],
+     s:"Closer, this buyer went quiet. What do I send?"},
+    {e:"🤝",n:"Wrangler",r:"Business Development",p:"Handshake Hall",h:150,
+     a:"Makes the introductions. Wrangler finds partners and opens doors for you.",
+     l:["Partnership outreach","Warm intro messages","Joint-venture ideas"],
+     s:"Wrangler, find me three partners worth calling."},
+    {e:"🛒",n:"Mercantile",r:"Ecommerce",p:"General Store",h:140,
+     a:"Runs the shop. Mercantile writes your listings and keeps the store in order.",
+     l:["Product listings that sell","Pricing help","Store upkeep"],
+     s:"Mercantile, write a listing for my new product."},
+    {e:"📊",n:"Tally",r:"Data Analyst",p:"The Counting House",h:165,
+     a:"Knows the numbers. Tally turns your figures into a report you can read in one look.",
+     l:["Reports and scorecards","What's up, what's down","Answers to 'how are we doing?'"],
+     s:"Tally, how did we do this month?"}
+  ]},
+  {name:"Broadcast Bend · gets you seen", agents:[
+    {e:"✍️",n:"Inkslinger",r:"Content Machine",p:"The Print Shop",h:155,
+     a:"Never runs out of ink. Inkslinger writes your posts, captions and video scripts.",
+     l:["Posts and captions","Video scripts","A week of content in one sitting"],
+     s:"Inkslinger, write me a week of posts."},
+    {e:"🖋️",n:"Drawl",r:"Copywriter",p:"The Sign Painter",h:140,
+     a:"Words that sell. Drawl writes the ads, sales pages and headlines.",
+     l:["Sales pages","Ad copy","Headlines and offers"],
+     s:"Drawl, write the sales page for my offer."},
+    {e:"📣",n:"Holler",r:"Social Media",p:"Town Square",h:170,
+     a:"Gets the word out. Holler plans your calendar and gets posts scheduled across your channels.",
+     l:["Posting calendar","Scheduling across platforms","Spots the blank days"],
+     s:"Holler, fill my calendar for next week."},
+    {e:"🐎",n:"Pony",r:"Email Marketer",p:"Pony Express",h:150,
+     a:"Rides on schedule. Pony builds your welcome emails, newsletters and follow-up series.",
+     l:["Welcome and follow-up series","Newsletters","Win-back campaigns"],
+     s:"Pony, build a five-email welcome series."},
+    {e:"📢",n:"Bullhorn",r:"Ad Manager",p:"The Billboard",h:160,
+     a:"Makes it loud. Bullhorn plans your paid ads and tells you what to scale and what to cut.",
+     l:["Campaign plans","Ad variations to test","Spend and results tracking"],
+     s:"Bullhorn, plan a campaign for my launch."},
+    {e:"🧭",n:"Compass",r:"SEO Specialist",p:"The Map Room",h:145,
+     a:"Points people your way. Compass finds the searches your customers make and helps your pages get found.",
+     l:["Keyword research","Page audits","Content briefs"],
+     s:"Compass, why isn't my page ranking?"}
+  ]}
+];
+const SHAPES=[
+  "polygon(0 100%,8% 0,92% 0,100% 100%)",
+  "polygon(0 100%,50% 0,100% 100%)",
+  "polygon(0 100%,0 35%,30% 35%,30% 0,70% 0,70% 35%,100% 35%,100% 100%)",
+  "polygon(0 100%,0 20%,100% 20%,100% 100%)"
+];
+const TIER={Ranger:"Bronze",Sheriff:"Bronze",Rooster:"Bronze",Inkslinger:"Bronze",Drawl:"Silver",Holler:"Silver",Tally:"Silver",Bandit:"Gold",Closer:"Gold",Scout:"Gold",Wrangler:"Gold",Bullhorn:"Platinum",Compass:"Platinum",Doc:"Platinum",Grit:"Platinum",Mercantile:"Platinum",Pony:"Platinum",Forge:"Platinum"};
+const DAY={
+Ranger:["Lays out your day: what's due, who's waiting and what can wait.","Files what came in and chases the follow-ups.","Looks over the crew's finished work and lines up tomorrow."],
+Sheriff:["Sorts overnight mail into urgent, today and later.","Drafts quick replies for you to approve.","Hands you a short list of what still needs you."],
+Rooster:["Crows first with a pep talk built on your goals.","Keeps an eye on what you're working toward.","Logs today's message so tomorrow's is a fresh one."],
+Grit:["Reminds you of the habits you picked.","Checks in on the goal you set for the week.","Logs what you kept and what slipped."],
+Doc:["Logs new customer issues as tickets.","Drafts replies in your voice for you to send.","Flags the problem that keeps coming back."],
+Scout:["Reviews new applicants against your scorecard.","Writes screening questions and interview notes.","Updates the shortlist and the next steps."],
+Forge:["Checks that your automations ran overnight.","Builds or fixes the tool you asked for.","Runs a backup and notes what changed."],
+Bandit:["Hunts for fresh leads that fit what you want.","Researches the best ones and runs first numbers.","Hands the keepers to Closer."],
+Closer:["Reviews the pipeline and who went quiet.","Writes follow-ups and answers to objections.","Updates every deal's next step."],
+Wrangler:["Lists partners worth a conversation.","Drafts warm intro messages for you to send.","Tracks who answered and what's next."],
+Mercantile:["Checks the store for gaps and stale listings.","Writes or refreshes product listings.","Notes pricing ideas for you to decide."],
+Tally:["Pulls yesterday's numbers.","Builds the report or scorecard you asked for.","Tells you what's up, what's down and why."],
+Inkslinger:["Picks topics from what you're working on.","Writes posts, captions and a video script.","Queues the drafts for your approval."],
+Drawl:["Studies your offer and who it's for.","Writes headlines, ads or a sales page.","Gives you two versions to choose from."],
+Holler:["Checks the calendar for empty days.","Schedules approved posts across your channels.","Lines up tomorrow's slots."],
+Pony:["Plans the next email in your series.","Writes the newsletter or follow-up.","Has it ready for you to send."],
+Bullhorn:["Reviews how your ads are doing.","Writes new variations to test.","Tells you what to scale and what to cut."],
+Compass:["Finds the searches your customers make.","Audits a page and writes a content brief.","Lists the fixes in order."]};
+const PARTS=["Morning","Midday","End of day"];
+const all=[]; const town=document.getElementById('town');
+STREETS.forEach(st=>{
+  const h=document.createElement('h3'); h.className='street-name'; h.textContent=st.name; town.appendChild(h);
+  const row=document.createElement('div'); row.className='street'; town.appendChild(row);
+  st.agents.forEach(a=>{
+    const i=all.push(a)-1;
+    const b=document.createElement('button'); b.className='bldg'; b.type='button';
+    b.setAttribute('aria-label',`${a.p}: meet ${a.n}, ${a.r}`);
+    b.innerHTML=`<span class="roof" style="--shape:${SHAPES[i%SHAPES.length]};--roof:${i%4===1?34:24}px"></span>
+      <span class="front" style="--h:${a.h}px">
+        <span class="sign">${a.p}</span><span class="face" aria-hidden="true">${a.e}</span>
+        <span class="who">${a.n}</span><span class="role">${a.r}</span>
+        <span class="lower"><span class="win"></span><span class="door"></span><span class="win"></span></span>
+      </span>`;
+    b.addEventListener('click',()=>show(i)); row.appendChild(b);
+  });
+  const road=document.createElement('div'); road.className='road'; town.appendChild(road);
+});
+const dlg=document.getElementById('dlg'); let cur=0;
+const $=id=>document.getElementById(id);
+function show(i){
+  cur=(i+all.length)%all.length; const a=all[cur];
+  $('dPlace').textContent=a.p; $('dName').textContent=`${a.e} ${a.n}`; $('dRole').textContent=a.r;
+  $('dTier').textContent=TIER[a.n]==='Platinum'?'Comes with Platinum':`Comes with ${TIER[a.n]} and up`; $('dAbout').textContent=a.a; $('dList').innerHTML=a.l.map(x=>`<li>${x}</li>`).join('');
+  $('dSay').textContent=`"${a.s}"`;
+  $('dDayH').textContent=`A sample day with ${a.n}`;
+  $('dDay').innerHTML=DAY[a.n].map((x,k)=>`<li><b>${PARTS[k]}</b><span>${x}</span></li>`).join('');
+  if(!dlg.open){ place(); dlg.showModal(); }
+  place(); dlg.scrollTop=0;
+}
+let lastY=0; document.addEventListener('click',e=>{ if(dlg.contains(e.target)) return; if(e.detail){ lastY=e.clientY; } else { const r=e.target.getBoundingClientRect(); lastY=r.top+r.height/2; } },true);
+addEventListener('resize',()=>{ if(dlg.open) place(); });
+function place(){
+  if(!document.body.classList.contains('embed')) return;
+  let top=0, bot=document.documentElement.clientHeight;
+  try{ const fe=frameElement; if(fe){ const r=fe.getBoundingClientRect(); top=Math.max(0,-r.top); bot=Math.min(bot,parent.innerHeight-r.top); } }catch(e){}
+  if(!(bot-top>=200)){ top=0; bot=document.documentElement.clientHeight; }
+  dlg.style.maxHeight=Math.max(200,bot-top-16)+'px';
+  if(!dlg.open){ dlg.style.top=(top+8)+'px'; return; }
+  const h=dlg.offsetHeight;
+  dlg.style.top=Math.max(top+8,Math.min(lastY-h/2,bot-h-8))+'px';
+}
+$('dClose').onclick=()=>dlg.close();
+$('dPrev').onclick=()=>show(cur-1); $('dNext').onclick=()=>show(cur+1);
+dlg.addEventListener('click',e=>{ if(e.target===dlg) dlg.close(); });
+document.addEventListener('keydown',e=>{ if(!dlg.open) return; if(e.key==='ArrowRight') show(cur+1); if(e.key==='ArrowLeft') show(cur-1); });
+
+/* live town view */
+const JOBS={Ranger:["lining up tomorrow's schedule","checking finished work"],Sheriff:["sorting the morning inbox","flagging two urgent messages"],Rooster:["writing tomorrow's pep talk","lining up the week's goals"],Grit:["logging today's habits","setting up the weekly check-in"],Doc:["drafting a customer reply","logging a support ticket"],Scout:["screening new applicants","writing a job post"],Forge:["building a weekly report automation","running a backup"],Bandit:["researching three new leads","running first numbers on a lead"],Closer:["writing a follow-up for a quiet buyer","updating the pipeline"],Wrangler:["drafting a partner intro","listing partners worth a call"],Mercantile:["writing a product listing","tidying the store"],Tally:["building the monthly scorecard","checking what's up and down"],Inkslinger:["writing a week of posts","scripting a short video"],Drawl:["writing a sales page headline","drafting ad copy"],Holler:["filling next week's calendar","scheduling Thursday's posts"],Pony:["building a welcome email series","drafting the newsletter"],Bullhorn:["planning a launch campaign","writing ad variations to test"],Compass:["researching keywords","auditing a page"]};
+const plane=$('plane'), roster=$('roster'), feed=$('feed'); const lots=[], rows=[];
+[[0,7,1,1],[7,5,3,2],[12,6,5,1]].forEach(([start,count,row,col0],si)=>{
+  for(let j=0;j<count;j++){
+    const i=start+j, a=all[i];
+    const b=document.createElement('button'); b.type='button'; b.className='lot';
+    b.style.gridRow=row; b.style.gridColumn=col0+j;
+    b.setAttribute('aria-label',`${a.p}: meet ${a.n}, ${a.r}`);
+    b.innerHTML=`<span class="box" style="--k:${(.42+((i*7)%5)*.09).toFixed(2)}"><span class="fx"></span><span class="fy"></span><span class="top"></span><span class="tag"><span class="tag-in"><span class="tag-n">${a.n}</span><span class="tag-e" aria-hidden="true">${a.e}</span></span></span></span>`;
+    b.addEventListener('click',()=>show(i)); plane.appendChild(b); lots[i]=b;
+    const li=document.createElement('li');
+    li.innerHTML=`<button type="button"><span class="dot"></span><span class="rn"><span aria-hidden="true">${a.e}</span> ${a.n}</span><span class="rs">${a.r}</span></button>`;
+    li.firstChild.addEventListener('click',()=>show(i)); roster.appendChild(li); rows[i]=li;
+  }
+  if(si<2){const r=document.createElement('span'); r.className='rd'; r.style.gridRow=row+1; plane.appendChild(r);}
+});
+const on=new Map(); let done=0, paused=false;
+function setOn(i,job){
+  on.set(i,job); lots[i].classList.add('on'); rows[i].classList.add('on');
+  rows[i].querySelector('.rs').textContent=job;
+  const a=all[i], li=document.createElement('li'); const b=document.createElement('b'); b.textContent=`${a.e} ${a.n}`;
+  const sp=document.createElement('span'); sp.textContent=job; li.append(b,sp); feed.prepend(li);
+  while(feed.children.length>6) feed.lastChild.remove();
+}
+function setOff(i){ on.delete(i); lots[i].classList.remove('on'); rows[i].classList.remove('on'); rows[i].querySelector('.rs').textContent=all[i].r; done++; }
+function tick(){
+  let last=-1; if(on.size>=4){ last=[...on.keys()][0]; setOff(last); }
+  const idle=all.map((_,i)=>i).filter(i=>!on.has(i) && i!==last); const i=idle[Math.floor(Math.random()*idle.length)];
+  const jobs=JOBS[all[i].n]; setOn(i,jobs[Math.floor(Math.random()*jobs.length)]);
+  $('tOn').textContent=on.size; $('tDone').textContent=done;
+}
+$('tAll').textContent=all.length; tick(); tick(); tick();
+setInterval(()=>{ if(!paused && !dlg.open && !document.hidden) tick(); },2600);
+if(new URLSearchParams(location.search).has('embed')){
+  document.body.classList.add('embed'); document.documentElement.style.scrollbarWidth='none';
+  const say=()=>{ try{ parent.postMessage({townH:document.querySelector('.live').offsetHeight+8},location.origin); }catch(e){} };
+  new ResizeObserver(say).observe(document.querySelector('.live')); addEventListener('load',say);
+}
+const pb=$('pause'); const setP=v=>{ paused=v; pb.textContent=v?'Play activity':'Pause activity'; };
+setP(matchMedia('(prefers-reduced-motion:reduce)').matches); pb.onclick=()=>setP(!paused);
+</script>
+</body>
+</html>
