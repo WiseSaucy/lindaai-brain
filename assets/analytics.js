@@ -42,16 +42,27 @@
     });
   }
 
-  // Thank-you page: Paddle sends buyers here after payment. Count it once per tab.
-  if (page === 'thank-you.html' && value) {
-    var key = 'linda_purchase_' + tier;
+  // A purchase is counted only when the payment provider confirms it. The checkout page calls
+  // lindaPaid(tier, orderId) from the provider's "payment completed" callback (Paddle's
+  // checkout.completed). Opening the thank-you page by itself counts nothing.
+  var PAID_KEY = 'linda_paid';
+  window.lindaPaid = function (paidTier, orderId) {
     try {
-      if (!sessionStorage.getItem(key)) {
-        sessionStorage.setItem(key, '1');
-        gtag('event', 'purchase', { transaction_id: tier + '-' + Date.now(), currency: 'USD', value: value, items: item });
+      sessionStorage.setItem(PAID_KEY, JSON.stringify({ tier: String(paidTier || '').toLowerCase(), id: String(orderId || ''), at: Date.now() }));
+    } catch (err) { /* storage blocked: the sale is still recorded by the payment provider */ }
+  };
+
+  // Thank-you page: count the confirmed payment once, then clear the marker.
+  if (page === 'thank-you.html' && value) {
+    try {
+      var paid = JSON.parse(sessionStorage.getItem(PAID_KEY) || 'null');
+      if (paid && paid.tier === tier && paid.id && Date.now() - paid.at < 2 * 60 * 60 * 1000) {
+        sessionStorage.removeItem(PAID_KEY);
+        gtag('event', 'purchase', { transaction_id: paid.id, currency: 'USD', value: value, items: item });
         fb('Purchase', { currency: 'USD', value: value, content_ids: [tier], content_type: 'product' });
       }
-    } catch (err) { /* storage blocked: skip rather than double-count */ }
+    } catch (err) { /* storage blocked or unreadable: skip rather than count an unconfirmed sale */ }
+    // A confirmed payment with no order id is also skipped; the provider's own records still hold the sale.
   }
 
   // Free trial signups (home page trial form and Lite page form)

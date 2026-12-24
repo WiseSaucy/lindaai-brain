@@ -386,7 +386,15 @@ const TIERS = {
       if (PADDLE_ENVIRONMENT === 'sandbox') {
         Paddle.Environment.set('sandbox');
       }
-      Paddle.Setup({ token: PADDLE_CLIENT_TOKEN });
+      Paddle.Setup({
+        token: PADDLE_CLIENT_TOKEN,
+        // Payment confirmed: mark it so the thank-you page counts one real purchase.
+        eventCallback: (ev) => {
+          if (ev && ev.name === 'checkout.completed' && window.lindaPaid) {
+            window.lindaPaid(key, ev.data && ev.data.transaction_id);
+          }
+        },
+      });
       paddleReady = true;
     } catch (e) {
       console.warn('Paddle init failed:', e);
