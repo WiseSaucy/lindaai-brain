@@ -110,6 +110,18 @@
     color: #1a1a1a;
     box-shadow: 0 12px 32px rgba(229,228,226,0.45);
   }
+  .checkout-agree {
+    display: flex; align-items: flex-start; gap: 12px;
+    margin: 0 0 18px; padding: 14px 16px;
+    border: 1px solid rgba(229,228,226,0.28); border-radius: var(--radius);
+    font-size: 14px; line-height: 1.5; color: var(--text-primary);
+    cursor: pointer; text-align: left;
+  }
+  .checkout-agree input { flex: 0 0 auto; width: 20px; height: 20px; margin: 1px 0 0; cursor: pointer; }
+  .checkout-agree a { color: var(--accent-bright); }
+  .checkout-agree.needs-tick { border-color: #ff8a8a; }
+  .checkout-agree-msg { display: none; margin: -8px 0 16px; font-size: 13px; color: #ff8a8a; text-align: left; }
+  .checkout-agree-msg.show { display: block; }
   .checkout-trust {
     display: flex; flex-wrap: wrap; gap: 18px;
     justify-content: center;
@@ -214,6 +226,12 @@
         <h3>What's Included</h3>
         <ul id="tier-includes"></ul>
       </div>
+
+      <label class="checkout-agree" id="agree-row" for="agree-box">
+        <input type="checkbox" id="agree-box" aria-describedby="agree-msg">
+        <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="refund.html" target="_blank" rel="noopener">Refund Policy</a> (14-day money-back guarantee).</span>
+      </label>
+      <p class="checkout-agree-msg" id="agree-msg" role="alert">Please tick the box to agree before you continue.</p>
 
       <a id="checkout-button" class="checkout-cta" target="_blank" rel="noopener">
         Continue to Secure Checkout →
@@ -379,6 +397,20 @@ const TIERS = {
 
   const btn = document.getElementById('checkout-button');
 
+  // Agreement box. TERMS_VERSION is the "Last updated" date on terms.html and refund.html.
+  const TERMS_VERSION = '2026-06-14';
+  const agreeBox = document.getElementById('agree-box');
+  const agreeRow = document.getElementById('agree-row');
+  const agreeMsg = document.getElementById('agree-msg');
+  let agreedAt = '';
+  agreeBox.addEventListener('change', () => {
+    agreedAt = agreeBox.checked ? new Date().toISOString() : '';
+    if (agreeBox.checked) {
+      agreeRow.classList.remove('needs-tick');
+      agreeMsg.classList.remove('show');
+    }
+  });
+
   // Initialize Paddle.js if client token is configured
   let paddleReady = false;
   if (PADDLE_CLIENT_TOKEN && typeof Paddle !== 'undefined') {
@@ -407,8 +439,17 @@ const TIERS = {
     btn.textContent = `Buy ${tier.name} — ${tier.price}`;
     btn.addEventListener('click', (e) => {
       e.preventDefault();
+      // The payment window opens only after the buyer agrees to the Terms and Refund Policy.
+      if (!agreeBox.checked) {
+        agreeRow.classList.add('needs-tick');
+        agreeMsg.classList.add('show');
+        agreeBox.focus();
+        return;
+      }
       Paddle.Checkout.open({
         items: [{ priceId: tier.paddle_price_id, quantity: 1 }],
+        // Sent with the order so the agreement is on the order record.
+        customData: { terms_version: TERMS_VERSION, terms_accepted_at: agreedAt || new Date().toISOString() },
         settings: {
           displayMode: 'overlay',
           theme: 'dark',
@@ -426,6 +467,7 @@ const TIERS = {
     );
     btn.href = `mailto:support@lindaai-brain.com?subject=${subject}&body=${body}`;
     btn.textContent = `Email to Buy — ${tier.price}`;
+    agreeRow.style.display = 'none';   // no payment happens on this page for this tier
     // This tier isn't on instant checkout yet — switch the copy to the email flow.
     const t1 = document.getElementById('trust-1');
     const fp = document.getElementById('fineprint-main');

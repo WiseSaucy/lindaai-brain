@@ -36,6 +36,9 @@
     fb('ViewContent', { currency: 'USD', value: value, content_ids: [tier], content_type: 'product' });
     document.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('#checkout-button')) {
+        // The payment window stays shut until the agreement box is ticked: that click is not a checkout start.
+        var agree = document.getElementById('agree-box');
+        if (agree && agree.offsetParent !== null && !agree.checked) return;
         gtag('event', 'begin_checkout', { currency: 'USD', value: value, items: item });
         fb('InitiateCheckout', { currency: 'USD', value: value, content_ids: [tier], content_type: 'product' });
       }
